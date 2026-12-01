@@ -141,6 +141,129 @@ const Core = (() => {
     return { out, vec };
   }
 
-  return { features, evalLetter, scoreAll, vector, dist, RULES, hi, lo };
+  /* ================= Señas básicas (dos manos, rostro y movimiento) =================
+     frame = { t, hands:[{ l, F, s }], face:{ cx, cy, w, top, eyeY, bottom } | null }
+     Coordenadas: x ya multiplicada por el aspecto, para que x e y midan igual. */
+  const P2 = (h, i) => ({ x: h.l[i].x * h.aspect, y: h.l[i].y });
+  const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  // Tamaño 3D de la palma: no se achica cuando la mano gira hacia la cámara
+  const s3 = h => Math.hypot((h.l[9].x - h.l[0].x) * h.aspect, h.l[9].y - h.l[0].y, (h.l[9].z - h.l[0].z) * h.aspect) || 1e-6;
+  const nExt = F => F.ext.filter(v => v > 0.55).length;
+  const isOpen = F => nExt(F) >= 3;
+  const isIndex = F => F.ext[0] > 0.5 && F.cur[1] > 0.4 && F.cur[2] > 0.4 && F.cur[3] > 0.4;
+  const isPinky = F => F.ext[3] > 0.5 && F.cur[0] > 0.4 && F.cur[1] > 0.4 && F.cur[2] > 0.4;
+  const isRing = F => F.dTI < 0.5 && (F.ext[1] + F.ext[2] + F.ext[3]) / 3 > 0.35;
+
+  function reversals(vals, thr) {
+    let dir = 0, ext = vals[0], n = 0;
+    for (const v of vals) {
+      if (dir >= 0 && v < ext - thr) { if (dir === 1) n++; dir = -1; ext = v; }
+      else if (dir <= 0 && v > ext + thr) { if (dir === -1) n++; dir = 1; ext = v; }
+      else if ((dir === 1 && v > ext) || (dir === -1 && v < ext)) ext = v;
+    }
+    return n;
+  }
+  const best = (fr, test) => fr.hands.find(h => test(h.F));
+  const last = H => H[H.length - 1];
+  const R0 = (score, hint, event = false) => ({ score, hint, event });
+
+  // Oscilación de un punto mientras la mano mantiene la forma
+  function wiggle(H, test, idx, axis, amp, okHint, shapeHint) {
+    const fr = H.filter(f => best(f, test));
+    if (!best(last(H), test)) return R0(0, shapeHint);
+    if (fr.length < H.length * 0.6) return R0(0.3, okHint);
+    const hs = fr.map(f => best(f, test));
+    const s = hs.reduce((a, h) => a + h.s, 0) / hs.length;
+    const n = reversals(hs.map(h => P2(h, idx)[axis] / s), amp);
+    return n >= 2 ? R0(1, '', true) : R0(0.4 + n * 0.25, okHint);
+  }
+
+  const SIGNS = [
+    { id: 'hola', name: 'Hola', shape: 'B', hands: 1,
+      d: 'Mano en forma de B. El índice toca la frente y luego la mano se aleja, como un saludo militar suave.',
+      detect(H) {
+        const f = last(H);
+        if (!f.face) return R0(0, 'Aléjate un poco: que se vea tu cara');
+        if (!best(f, isOpen) && !H.some(x => best(x, isOpen))) return R0(0, 'Mano plana, dedos juntos (forma B)');
+        let nearAt = -1;
+        H.forEach((x, i) => { const h = best(x, isOpen); if (!h || !x.face) return;
+          const tip = P2(h, 8), fy = x.face.eyeY - 0.22 * x.face.w;
+          if (Math.abs(tip.x - x.face.cx) < 0.65 * x.face.w && tip.y < x.face.eyeY + 0.05 * x.face.w && tip.y > x.face.top - 0.35 * x.face.w && Math.abs(tip.y - fy) < 0.45 * x.face.w) nearAt = i; });
+        if (nearAt < 0) return R0(0.3, 'Lleva el índice a la frente');
+        const h = best(f, isOpen) || f.hands[0];
+        const tip = P2(h, 8), far = Math.hypot(tip.x - f.face.cx, tip.y - (f.face.eyeY - 0.22 * f.face.w)) / f.face.w;
+        return nearAt < H.length - 2 && far > 0.85 ? R0(1, '', true) : R0(0.6, 'Ahora aléjala de la frente');
+      } },
+    { id: 'gracias', name: 'Gracias', shape: 'F', hands: 2,
+      d: 'En ambas manos une pulgar e índice en un círculo, con los otros dedos levantados. Enlaza los círculos como eslabones de una cadena y muévelos hacia adelante y atrás dos veces.',
+      detect(H) {
+        const f = last(H);
+        if (f.hands.length < 2) return R0(0, 'Se usan las dos manos');
+        const [a, b] = f.hands;
+        if (!isRing(a.F) || !isRing(b.F)) return R0(0.3, 'En cada mano junta pulgar e índice en un círculo');
+        const ca = { x: (P2(a, 4).x + P2(a, 8).x) / 2, y: (P2(a, 4).y + P2(a, 8).y) / 2 }, cb = { x: (P2(b, 4).x + P2(b, 8).x) / 2, y: (P2(b, 4).y + P2(b, 8).y) / 2 };
+        const s = (a.s + b.s) / 2;
+        return d2(ca, cb) / s < 0.9 ? R0(1, '') : R0(0.6, 'Enlaza los dos círculos');
+      } },
+    { id: 'porfavor', name: 'Por favor', shape: 'B', hands: 2,
+      d: 'Palmas planas juntas, un poco bajo la altura del pecho, con un movimiento hacia adelante.',
+      detect(H) {
+        const f = last(H);
+        if (f.hands.length < 2) return R0(0, 'Se usan las dos manos');
+        const [a, b] = f.hands;
+        if (!isOpen(a.F) || !isOpen(b.F)) return R0(0.3, 'Ambas manos planas');
+        const s = (a.s + b.s) / 2;
+        const ok = d2(P2(a, 12), P2(b, 12)) / s < 0.55 && d2(P2(a, 0), P2(b, 0)) / s < 0.95;
+        if (!ok) return R0(0.6, 'Junta las palmas');
+        if (f.face && P2(a, 0).y < f.face.bottom) return R0(0.7, 'Bájalas a la altura del pecho');
+        return R0(1, '');
+      } },
+    { id: 'si', name: 'Sí', shape: 'I', hands: 1,
+      d: 'Puño con el meñique levantado, a la altura del pecho. La muñeca sube y baja, como asintiendo con la cabeza.',
+      detect: H => wiggle(H, isPinky, 9, 'y', 0.16, 'Mueve la muñeca arriba y abajo', 'Puño con el meñique levantado') },
+    { id: 'no', name: 'No', shape: '1', hands: 1,
+      d: 'Puño con el índice levantado y la palma hacia adelante. El índice se mueve de lado a lado dos o más veces.',
+      detect: H => wiggle(H, isIndex, 8, 'x', 0.22, 'Mueve el índice de lado a lado', 'Puño con el índice levantado') },
+    { id: 'casa', name: 'Casa', shape: 'B', hands: 2,
+      d: 'Ambas manos planas e inclinadas; las puntas de los dedos se tocan formando el techo de una casa.',
+      detect(H) {
+        const f = last(H);
+        if (f.hands.length < 2) return R0(0, 'Se usan las dos manos');
+        const [a, b] = f.hands;
+        if (!isOpen(a.F) || !isOpen(b.F)) return R0(0.3, 'Ambas manos planas');
+        const s = (a.s + b.s) / 2;
+        if (d2(P2(a, 12), P2(b, 12)) / s > 0.6) return R0(0.5, 'Junta las puntas de los dedos');
+        if (d2(P2(a, 0), P2(b, 0)) / s < 1.2) return R0(0.6, 'Separa las muñecas: forma un techo');
+        if (!(P2(a, 12).y < P2(a, 0).y && P2(b, 12).y < P2(b, 0).y)) return R0(0.7, 'Puntas arriba, muñecas abajo');
+        return R0(1, '');
+      } },
+    { id: 'yo', name: 'Yo', shape: '1', hands: 1, pron: true,
+      d: 'Apunta con el índice hacia tu propio pecho.',
+      detect(H) {
+        const f = last(H), h = best(f, F => F.ext[0] > 0.45);
+        if (!h) return R0(0, 'Estira el índice');
+        const fs = d2(P2(h, 5), P2(h, 8)) / s3(h), dz = (h.l[8].z - h.l[5].z) * h.aspect / s3(h);
+        if (f.face && P2(h, 0).y < f.face.bottom) return R0(0.4, 'Baja la mano al pecho');
+        return fs < 0.35 && dz > 0.12 ? R0(1, '') : R0(0.5, 'Apunta hacia ti, no hacia la cámara');
+      } },
+    { id: 'tu', name: 'Tú', shape: '1', hands: 1, pron: true,
+      d: 'Apunta con el índice hacia la persona con quien hablas (aquí, hacia la cámara).',
+      detect(H) {
+        const f = last(H), h = best(f, F => F.ext[0] > 0.45);
+        if (!h) return R0(0, 'Estira el índice');
+        const fs = d2(P2(h, 5), P2(h, 8)) / s3(h), dz = (h.l[8].z - h.l[5].z) * h.aspect / s3(h);
+        return fs < 0.35 && dz < -0.15 ? R0(1, '') : R0(0.5, 'Apunta directo a la cámara');
+      } },
+    { id: 'el', name: 'Él / Ella', shape: '1', hands: 1, pron: true,
+      d: 'Apunta con el índice hacia un lado, al lugar de la persona de quien hablas.',
+      detect(H) {
+        const f = last(H), h = best(f, isIndex);
+        if (!h) return R0(0, 'Puño con el índice estirado');
+        const fs = d2(P2(h, 5), P2(h, 8)) / s3(h);
+        return h.F.side > 0.6 && fs > 0.4 ? R0(1, '') : R0(0.5, 'Apunta hacia el lado');
+      } },
+  ];
+
+  return { features, evalLetter, scoreAll, vector, dist, RULES, hi, lo, SIGNS, reversals };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

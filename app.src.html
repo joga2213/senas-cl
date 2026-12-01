@@ -67,6 +67,8 @@ nav button[aria-selected=true]{color:#fff;border-color:#ff5a66}
 .key.on{border-color:var(--blue2);background:var(--blue2);color:#fff}
 .key.done::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .key.mov{border-style:dashed;color:var(--soft)}
+.keys.wide{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.keys.wide .key{font:700 16px "Atkinson Hyperlegible",sans-serif}
 .key.rec::before{content:"";position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 h2{font:400 22px/1.15 "Archivo Black",sans-serif;margin:0 0 4px}
 .sub{color:var(--soft);margin:0;font-size:15px}
@@ -98,6 +100,7 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
  <div class="brand"><h1>Señas <span>CL</span></h1><span class="pill" id="prog">0/24 letras</span></div>
  <nav role="tablist">
   <button role="tab" data-tab="aprender" aria-selected="true">Aprender</button>
+  <button role="tab" data-tab="senas" aria-selected="false">Señas básicas</button>
   <button role="tab" data-tab="desafio" aria-selected="false">Desafío</button>
   <button role="tab" data-tab="deletrear" aria-selected="false">Deletrear</button>
   <button role="tab" data-tab="instructor" aria-selected="false">Instructor</button>
@@ -138,6 +141,22 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
    <p class="note">Punto verde: letra lograda · Punto rojo: forma grabada por un instructor · Borde punteado: letra con movimiento.</p>
   </div>
 
+  <!-- SEÑAS BÁSICAS -->
+  <div data-panel="senas" class="card" hidden>
+   <div class="target">
+    <div class="ring" id="ringS"><span id="tgtS" style="font-size:22px;text-align:center;line-height:1.1;max-width:96px">Hola</span></div>
+    <div><h2 id="ttlS">Hola</h2><p class="sub" id="subS"></p>
+     <div class="meter"><i id="mS"></i></div><p class="hint" id="hintS"></p></div>
+   </div>
+   <div class="guide"><svg id="svgS" viewBox="-20 -20 160 170" aria-hidden="true"></svg><p class="desc" id="descS"></p></div>
+   <div class="row"><button class="btn" id="selfS">Ya la hice ✓</button><button class="btn" id="nextS">Siguiente ›</button></div>
+   <p class="sub" style="margin-top:16px;font-weight:700">Expresiones</p>
+   <div class="keys wide" id="keysS1"></div>
+   <p class="sub" style="margin-top:14px;font-weight:700">Pronombres</p>
+   <div class="keys wide" id="keysS2"></div>
+   <p class="note">Descripciones basadas en el curso de LSCh de Sernatur (OTEC Socatech) y en el Diccionario Bilingüe LSCh–Español del Mineduc. En LSCh los pronombres se hacen apuntando con el índice al lugar de cada persona. Estas señas llevan movimiento y dos manos, así que el reconocimiento es aproximado: si la hiciste bien y no se marca, usa «Ya la hice».</p>
+  </div>
+
   <!-- DESAFÍO -->
   <div data-panel="desafio" class="card" hidden>
    <div class="stats"><div class="stat"><b id="sTime">60</b><small>segundos</small></div><div class="stat"><b id="sPts">0</b><small>puntos</small></div><div class="stat"><b id="sBest">0</b><small>récord</small></div></div>
@@ -175,7 +194,7 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
    <label class="field">Exigencia: <span id="thrV"></span><input type="range" id="thr" min="50" max="85" step="5"></label>
    <label class="field">Tiempo para sostener la seña: <span id="holdV"></span><input type="range" id="hold" min="300" max="1500" step="100"></label>
    <div class="row"><button class="btn" id="resetP">Reiniciar progreso</button></div>
-   <p class="note"><b>Sobre las formas:</b> el alfabeto manual chileno es de una mano y muy parecido al americano. Las 24 letras sin movimiento usan esa forma común como punto de partida; J, Z, Ñ, CH, LL y RR llevan movimiento y solo se evalúan si un instructor graba su forma. Valida siempre con una persona sorda o un intérprete de LSCh.</p>
+   <p class="note"><b>Sobre las formas:</b> el alfabeto dactilológico chileno tiene 27 letras (A–Z y Ñ), es de una mano y es muy parecido al americano. Las 24 letras sin movimiento usan esa forma común como punto de partida; J, Ñ y Z llevan movimiento y solo se evalúan si un instructor graba su forma. Algunos materiales agregan CH, LL y RR; aquí se deletrean con sus dos letras. Valida siempre con una persona sorda o un intérprete de LSCh.</p>
   </div>
  </section>
 </div>
@@ -192,9 +211,9 @@ const store = {
  set(k, v) { try { localStorage.setItem('senascl.' + k, JSON.stringify(v)) } catch (e) {} }
 };
 
-/* Orden del abecedario dactilológico chileno (30 signos). m = lleva movimiento */
-const ORDER = ['A','B','C','CH','D','E','F','G','H','I','J','K','L','LL','M','N','Ñ','O','P','Q','R','RR','S','T','U','V','W','X','Y','Z'];
-const MOV = new Set(['CH','J','LL','Ñ','RR','Z']);
+/* Alfabeto dactilológico chileno: 27 letras (A–Z + Ñ). MOV = llevan movimiento */
+const ORDER = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','Ñ','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+const MOV = new Set(['J','Ñ','Z']);
 /* f: índice, medio, anular, meñique → e estirado · c cerrado · h gancho · k curvo
    t: posición del pulgar · o: orientación · v: dedos separados · x: cruzados */
 const G = {
@@ -280,7 +299,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
  tab = b.dataset.tab;
  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== tab);
- hold = 0; if (tab !== 'desafio') stopD(); if (tab === 'deletrear' && !word) newWord(); if (tab === 'instructor') renderRec();
+ hold = 0; if (tab !== 'desafio') stopD(); if (tab === 'deletrear' && !word) newWord(); if (tab === 'instructor') renderRec(); if (tab === 'senas') { renderS(); loadFace(); }
 }));
 
 /* ---------- Aprender ---------- */
@@ -298,6 +317,29 @@ $('#keys').addEventListener('click', e => { const b = e.target.closest('.key'); 
 $('#prevA').onclick = () => { iA = (iA + ORDER.length - 1) % ORDER.length; hold = 0; renderA(); };
 $('#nextA').onclick = () => { iA = (iA + 1) % ORDER.length; hold = 0; renderA(); };
 
+/* ---------- Señas básicas ---------- */
+const SG = Core.SIGNS; let iS = 0, doneS = new Set(store.get('doneS', [])), hist = [];
+const SHAPE = { B: 'B', F: 'F', I: 'I', '1': 'D1' };
+G.D1 = { f: 'eccc', t: 'across', d: '' };
+function renderS() {
+ const sg = SG[iS];
+ $('#tgtS').textContent = sg.name; $('#ttlS').textContent = sg.name;
+ $('#subS').textContent = (sg.hands === 2 ? 'Dos manos' : 'Una mano') + (doneS.has(sg.id) ? ' · lograda ✓' : '');
+ $('#descS').textContent = sg.d; $('#svgS').innerHTML = guide(SHAPE[sg.shape]);
+ $('#ringS').classList.remove('win'); hist = []; hold = 0;
+ const key = (x, i) => `<button class="key${i === iS ? ' on' : ''}${doneS.has(x.id) ? ' done' : ''}" data-s="${i}">${x.name}</button>`;
+ $('#keysS1').innerHTML = SG.map((x, i) => x.pron ? '' : key(x, i)).join('');
+ $('#keysS2').innerHTML = SG.map((x, i) => x.pron ? key(x, i) : '').join('');
+}
+['#keysS1', '#keysS2'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('.key'); if (b) { iS = +b.dataset.s; renderS(); } }));
+$('#nextS').onclick = () => { iS = (iS + 1) % SG.length; renderS(); };
+$('#selfS').onclick = () => successS(true);
+function successS(self) {
+ const sg = SG[iS]; doneS.add(sg.id); store.set('doneS', [...doneS]); chime();
+ $('#ringS').classList.add('win'); toast(self ? `${sg.name} marcada` : `¡${sg.name}!`);
+ hist = []; setTimeout(() => { iS = (iS + 1) % SG.length; renderS(); }, 1000);
+}
+
 /* ---------- Desafío ---------- */
 let dOn = false, dEnd = 0, dPts = 0, dTgt = null, dTimer = null;
 $('#sBest').textContent = store.get('best', 0);
@@ -312,7 +354,7 @@ $('#helpD').onclick = () => { $('#gD').hidden = false; $('#svgD').innerHTML = gu
 
 /* ---------- Deletrear ---------- */
 let word = null, wi = 0;
-const splitW = w => { const out = []; for (let i = 0; i < w.length; i++) { const two = w.slice(i, i + 2); if (['CH', 'LL', 'RR'].includes(two)) { out.push(two); i++; } else out.push(w[i]); } return out; };
+const splitW = w => [...w];
 function newWord() { const ok = WORDS.filter(w => splitW(w).every(evaluable)); let w; do { w = ok[Math.floor(Math.random() * ok.length)] } while (ok.length > 1 && w === (word && word.join(''))); word = splitW(w); wi = 0; renderW(); }
 function renderW() {
  $('#word').innerHTML = word.map((c, i) => `<span class="${i < wi ? 'ok' : i === wi ? 'now' : ''}">${c}</span>`).join('');
@@ -355,6 +397,14 @@ showSet();
 /* ---------- Cámara + MediaPipe ---------- */
 const VER = '0.10.14';
 const video = $('#video'), cv = $('#cv'), ctx = cv.getContext('2d');
+let vision = null, face = null, faceLoading = false, lastFace = null, fN = 0;
+async function loadFace() {
+ if (face || faceLoading || !vision) return; faceLoading = true;
+ try { const { FaceDetector } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
+  face = await FaceDetector.createFromOptions(vision.fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite' }, runningMode: 'VIDEO', minDetectionConfidence: .5 });
+ } catch (e) { console.warn('Sin detector de rostro', e); }
+ faceLoading = false;
+}
 let lm = null, camOn = false, facing = 'user', stream = null, lastT = -1, hold = 0, lastFrame = performance.now(), smooth = null;
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
@@ -372,8 +422,9 @@ $('#go').onclick = async () => {
   await openCam();
   const { FilesetResolver, HandLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
   const fs = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
-  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .6, minTrackingConfidence: .5 });
+  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .6, minTrackingConfidence: .5 });
   try { lm = await HandLandmarker.createFromOptions(fs, opts('GPU')); } catch (e) { lm = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+  vision = { FilesetResolver, fs }; if (tab === 'senas') loadFace();
   camOn = true; $('#start').hidden = true; $('#flip').disabled = false; $('#recBtn').disabled = false; $('#det').style.display = 'block';
   requestAnimationFrame(loop);
  } catch (e) {
@@ -401,6 +452,36 @@ function success(k) {
  else if (tab === 'deletrear') { wi++; $('#ringW').classList.add('win'); renderW(); if (wi >= word.length) { toast(`¡${word.join('')}!`); setTimeout(newWord, 1300); } }
 }
 
+function drawHand(l, W, H) {
+ ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / 160); ctx.strokeStyle = 'rgba(255,255,255,.85)';
+ for (const [a, b] of BONES) { ctx.beginPath(); ctx.moveTo(l[a].x * W, l[a].y * H); ctx.lineTo(l[b].x * W, l[b].y * H); ctx.stroke(); }
+ l.forEach((p, i) => { ctx.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#ff5a66' : '#6f9bff'; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(4, W / 110), 0, 7); ctx.fill(); });
+}
+let sm2 = [];
+function senasFrame(all, now, dt) {
+ const W = cv.width, H = cv.height, aspect = W / H;
+ // Suavizado emparejando cada mano con la más cercana del cuadro anterior
+ sm2 = all.map(l => { const prev = sm2.find(p => Math.hypot(p[0].x - l[0].x, p[0].y - l[0].y) < .15); return prev ? l.map((p, i) => ({ x: prev[i].x * .5 + p.x * .5, y: prev[i].y * .5 + p.y * .5, z: prev[i].z * .5 + p.z * .5 })) : l.map(p => ({ ...p })); });
+ sm2.forEach(l => drawHand(l, W, H));
+ if (face && (fN++ % 2 === 0)) {
+  try { const r = face.detectForVideo(video, now); const d = r.detections && r.detections[0];
+   if (d) { const b = d.boundingBox, kp = d.keypoints; lastFace = { cx: (b.originX + b.width / 2) / W * aspect, w: b.width / W * aspect, top: b.originY / H, bottom: (b.originY + b.height) / H, eyeY: kp && kp.length > 1 ? (kp[0].y + kp[1].y) / 2 : (b.originY + b.height * .38) / H, t: now }; }
+   else lastFace = null; } catch (e) {}
+ }
+ if (lastFace) { ctx.strokeStyle = 'rgba(111,155,255,.6)'; ctx.lineWidth = 2; const x = lastFace.cx / aspect * W, w = lastFace.w / aspect * W; ctx.strokeRect(x - w / 2, lastFace.top * H, w, (lastFace.bottom - lastFace.top) * H); }
+ const hands = sm2.map(l => ({ l, aspect, F: Core.features(l, aspect), s: Math.hypot((l[9].x - l[0].x) * aspect, l[9].y - l[0].y) || 1e-6 }));
+ const tip = $('#tip');
+ hist.push({ t: now, hands, face: lastFace }); while (hist.length && now - hist[0].t > 1600) hist.shift();
+ if (!hands.length) { hold = Math.max(0, hold - dt / holdMs * 2); $('#ringS').style.setProperty('--p', hold * 100); $('#mS').style.width = '0%'; $('#hintS').textContent = ''; tip.style.display = 'block'; tip.textContent = 'Muestra tus manos frente a la cámara'; return; }
+ const r = SG[iS].detect(hist);
+ $('#mS').style.width = Math.round(r.score * 100) + '%';
+ const good = r.score >= .99;
+ if (r.event) { hold = 1; } else hold = good ? hold + dt / holdMs : Math.max(0, hold - dt / holdMs * 1.5);
+ $('#ringS').style.setProperty('--p', Math.min(1, hold) * 100);
+ const msg = good ? '¡Así! Mantén…' : (r.hint || 'Ajusta la seña');
+ $('#hintS').textContent = msg; tip.style.display = 'block'; tip.textContent = msg;
+ if (hold >= 1) { hold = 0; successS(false); }
+}
 function loop(now) {
  requestAnimationFrame(loop);
  const dt = Math.min(100, now - lastFrame); lastFrame = now;
@@ -408,8 +489,13 @@ function loop(now) {
  lastT = video.currentTime;
  const res = lm.detectForVideo(video, now);
  cv.width = video.videoWidth; cv.height = video.videoHeight; ctx.clearRect(0, 0, cv.width, cv.height);
- const raw = res.landmarks && res.landmarks[0];
+ const all = (res.landmarks || []).slice(0, 2);
+ // La mano principal para letras: la más grande (más cercana)
+ const hsz = l => Math.hypot(l[9].x - l[0].x, l[9].y - l[0].y);
+ all.sort((a, b) => hsz(b) - hsz(a));
+ const raw = all[0];
  const k = currentTarget(), ui = UI[tab];
+ if (tab === 'senas') { senasFrame(all, now, dt); return; }
  if (!raw) {
   smooth = null; hold = Math.max(0, hold - dt / holdMs * 2);
   $('#detL').textContent = '–'; const tip = $('#tip'); tip.style.display = camOn && tab !== 'instructor' ? 'block' : 'none'; tip.textContent = 'Muestra tu mano completa frente a la cámara';
