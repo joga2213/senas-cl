@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2a6b">
+<title>Señas CL · Aprende LSCh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+/* VOICE: entrenador cercano y claro, pensado para todos (fuente hiperlegible)
+   IDEA: una pizarra de sala de clases donde la cámara es el espejo del alumno
+   PICTURE: la cámara en vivo con el esqueleto de la mano + la letra objetivo gigante con anillo de progreso
+   COLOUR/TYPE: azul profundo dominante, blanco, rojo como acento de logro; Archivo Black + Atkinson Hyperlegible
+   LAYOUT: cámara arriba en móvil, a la izquierda en pantallas anchas; controles grandes de 48px */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f6fb,#0a1020);--card:light-dark(#ffffff,#131c33);--ink:light-dark(#0d1530,#eef2ff);
+ --soft:light-dark(#5b6684,#a5b0cf);--line:light-dark(#dfe4f0,#26324f);
+ --blue:#0b2a6b;--blue2:light-dark(#1d4ed8,#6f9bff);--red:#e11d2e;--ok:#119a52;--hand:light-dark(#f2c9a8,#d9a982);--handline:light-dark(#9c6b4c,#6e4630)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit}
+header{background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 0}
+.brand{display:flex;align-items:center;gap:12px;min-height:48px}
+.brand h1{font:400 24px/1 "Archivo Black",sans-serif;margin:0;flex:1;letter-spacing:.2px}
+.brand h1 span{color:#ff5a66}
+.pill{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);white-space:nowrap}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;color:#c9d6ff;padding:12px 16px;font-weight:700;border-bottom:4px solid transparent;cursor:pointer;min-height:48px}
+nav button[aria-selected=true]{color:#fff;border-color:#ff5a66}
+.app{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.camwrap{position:sticky;top:12px}}
+.cam{position:relative;aspect-ratio:4/3;max-height:52vh;width:100%;margin:0 auto;border-radius:24px;overflow:hidden;background:#06102a;box-shadow:0 10px 30px rgba(11,42,107,.25)}
+@media(min-width:900px){.cam{max-height:none}}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam.mirror video,.cam.mirror canvas{transform:scaleX(-1)}
+.cam .det{position:absolute;left:12px;top:12px;background:rgba(6,16,42,.75);color:#fff;border-radius:14px;padding:6px 12px;font-weight:700;font-size:15px;display:none}
+.cam .det b{font:400 26px/1 "Archivo Black",sans-serif;margin-left:6px;vertical-align:-3px}
+.cam .tip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(255,255,255,.95);color:#0d1530;border-radius:99px;padding:8px 16px;font-weight:700;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;display:none}
+.cam .start{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#fff;padding:20px;background:radial-gradient(circle at 50% 40%,#1d3f94,#06102a)}
+.cam .start p{margin:0;color:#c9d6ff;max-width:34ch}
+.camtools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.big{min-height:56px;font-size:19px;padding:12px 26px}
+.btn:focus-visible,nav button:focus-visible,.key:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.card{background:var(--card);border-radius:24px;padding:20px;border:1px solid var(--line)}
+.target{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.ring{--p:0;position:relative;width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card)}
+.ring span{position:relative;font:400 54px/1 "Archivo Black",sans-serif;color:var(--blue2)}
+.ring.win span{color:var(--ok);animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.25)}}
+.guide{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin-top:16px}
+.guide svg{width:96px;height:110px;background:light-dark(#eef2fb,#0e1730);border-radius:16px}
+.desc{margin:0;font-size:17px}
+.hint{margin:6px 0 0;font-weight:700;color:var(--red);min-height:1.5em;font-size:16px}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:var(--blue2);transition:width .15s}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.row .btn{flex:1 1 140px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:14px}
+.key{position:relative;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);font:400 18px "Archivo Black",sans-serif;cursor:pointer}
+.key.on{border-color:var(--blue2);background:var(--blue2);color:#fff}
+.key.done::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.key.mov{border-style:dashed;color:var(--soft)}
+.key.rec::before{content:"";position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+h2{font:400 22px/1.15 "Archivo Black",sans-serif;margin:0 0 4px}
+.sub{color:var(--soft);margin:0;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{background:light-dark(#eef2fb,#0e1730);border-radius:16px;padding:10px 12px;text-align:center}
+.stat b{display:block;font:400 30px/1.1 "Archivo Black",sans-serif;font-variant-numeric:tabular-nums}
+.stat small{color:var(--soft);font-size:13px}
+.word{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 16px}
+.word span{width:clamp(38px,9vw,54px);aspect-ratio:3/4;display:grid;place-items:center;border-radius:12px;background:light-dark(#eef2fb,#0e1730);font:400 clamp(22px,5vw,30px) "Archivo Black",sans-serif;color:var(--soft)}
+.word span.ok{background:var(--ok);color:#fff}
+.word span.now{background:var(--blue2);color:#fff;transform:translateY(-4px)}
+.list{display:grid;gap:8px;margin-top:10px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:light-dark(#eef2fb,#0e1730)}
+.item b{font-family:"Archivo Black";min-width:2.2em}
+.item span{flex:1;color:var(--soft);font-size:15px}
+label.field{display:grid;gap:4px;margin-top:14px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-20px);background:var(--ok);color:#fff;font-weight:700;padding:12px 22px;border-radius:99px;opacity:0;transition:.25s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.countdown{position:absolute;inset:0;display:none;place-items:center;font:400 110px "Archivo Black",sans-serif;color:#fff;background:rgba(225,29,46,.35)}
+[hidden]{display:none!important}
+@media(max-width:600px){.ring{width:104px;height:104px}.ring span{font-size:44px}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><h1>Señas <span>CL</span></h1><span class="pill" id="prog">0/24 letras</span></div>
+ <nav role="tablist">
+  <button role="tab" data-tab="aprender" aria-selected="true">Aprender</button>
+  <button role="tab" data-tab="desafio" aria-selected="false">Desafío</button>
+  <button role="tab" data-tab="deletrear" aria-selected="false">Deletrear</button>
+  <button role="tab" data-tab="instructor" aria-selected="false">Instructor</button>
+ </nav>
+</header>
+
+<div class="app">
+ <section class="camwrap">
+  <div class="cam mirror" id="cam">
+   <video id="video" playsinline muted></video><canvas id="cv"></canvas>
+   <div class="det" id="det">Veo <b id="detL">–</b></div>
+   <div class="tip" id="tip"></div>
+   <div class="countdown" id="cd"></div>
+   <div class="start" id="start">
+    <strong style="font:400 26px 'Archivo Black'">Tu cámara es tu espejo</strong>
+    <p>Haz la letra frente a la cámara y mantenla un momento. Todo se procesa en tu teléfono; el video no se envía a ninguna parte.</p>
+    <div><button class="btn primary big" id="go">Activar cámara</button></div>
+    <p id="err" style="color:#ffb4ba"></p>
+   </div>
+  </div>
+  <div class="camtools">
+   <button class="btn" id="flip" disabled>Cambiar cámara</button>
+   <span class="sub" style="align-self:center">Con la trasera puedes revisar las señas de otra persona.</span>
+  </div>
+ </section>
+
+ <section>
+  <!-- APRENDER -->
+  <div data-panel="aprender" class="card">
+   <div class="target">
+    <div class="ring" id="ringA"><span id="tgtA">A</span></div>
+    <div><h2 id="ttlA">Letra A</h2><p class="sub" id="subA">Mantén la forma hasta llenar el círculo</p>
+     <div class="meter"><i id="mA"></i></div><p class="hint" id="hintA"></p></div>
+   </div>
+   <div class="guide"><svg id="svgA" viewBox="-20 -20 160 170" aria-hidden="true"></svg><p class="desc" id="descA"></p></div>
+   <div class="row"><button class="btn" id="prevA">‹ Anterior</button><button class="btn" id="nextA">Siguiente ›</button></div>
+   <div class="keys" id="keys"></div>
+   <p class="note">Punto verde: letra lograda · Punto rojo: forma grabada por un instructor · Borde punteado: letra con movimiento.</p>
+  </div>
+
+  <!-- DESAFÍO -->
+  <div data-panel="desafio" class="card" hidden>
+   <div class="stats"><div class="stat"><b id="sTime">60</b><small>segundos</small></div><div class="stat"><b id="sPts">0</b><small>puntos</small></div><div class="stat"><b id="sBest">0</b><small>récord</small></div></div>
+   <div class="target">
+    <div class="ring" id="ringD"><span id="tgtD">?</span></div>
+    <div><h2 id="ttlD">60 segundos</h2><p class="sub" id="subD">Haz todas las letras que puedas. Sin ayuda visual: ¡de memoria!</p>
+     <div class="meter"><i id="mD"></i></div><p class="hint" id="hintD"></p></div>
+   </div>
+   <div class="row"><button class="btn primary" id="startD">Comenzar</button><button class="btn" id="skipD" disabled>Saltar</button><button class="btn" id="helpD" disabled>Ver pista</button></div>
+   <div class="guide" id="gD" hidden><svg id="svgD" viewBox="-20 -20 160 170" aria-hidden="true"></svg><p class="desc" id="descD"></p></div>
+  </div>
+
+  <!-- DELETREAR -->
+  <div data-panel="deletrear" class="card" hidden>
+   <h2>Deletrea palabras chilenas</h2><p class="sub" id="wHint">Letra por letra, mantén cada una hasta que se marque.</p>
+   <div class="word" id="word"></div>
+   <div class="target">
+    <div class="ring" id="ringW"><span id="tgtW">–</span></div>
+    <div><h2 id="ttlW"></h2><div class="meter"><i id="mW"></i></div><p class="hint" id="hintW"></p></div>
+   </div>
+   <div class="guide"><svg id="svgW" viewBox="-20 -20 160 170" aria-hidden="true"></svg><p class="desc" id="descW"></p></div>
+   <div class="row"><button class="btn" id="skipW">Saltar letra</button><button class="btn" id="nextW">Otra palabra</button></div>
+  </div>
+
+  <!-- INSTRUCTOR -->
+  <div data-panel="instructor" class="card" hidden>
+   <h2>Modo instructor</h2>
+   <p class="sub">Si tu comunidad hace una letra distinta, grábala aquí: desde ese momento la app compara contra tu forma en vez de la regla incluida. También sirve para las letras con movimiento (graba la forma de inicio).</p>
+   <label class="field">Letra a grabar
+    <select id="recSel" class="btn" style="justify-content:flex-start"></select></label>
+   <div class="row"><button class="btn primary" id="recBtn" disabled>Grabar (3, 2, 1…)</button></div>
+   <div class="list" id="recList"></div>
+   <div class="row"><button class="btn" id="copyRec">Copiar grabaciones</button><button class="btn" id="pasteRec">Pegar grabaciones</button></div>
+   <textarea id="recBox" hidden rows="4" class="btn" style="width:100%;margin-top:10px;font:14px monospace;text-align:left" placeholder="Pega aquí las grabaciones compartidas y toca de nuevo «Pegar grabaciones»"></textarea>
+   <label class="field">Exigencia: <span id="thrV"></span><input type="range" id="thr" min="50" max="85" step="5"></label>
+   <label class="field">Tiempo para sostener la seña: <span id="holdV"></span><input type="range" id="hold" min="300" max="1500" step="100"></label>
+   <div class="row"><button class="btn" id="resetP">Reiniciar progreso</button></div>
+   <p class="note"><b>Sobre las formas:</b> el alfabeto manual chileno es de una mano y muy parecido al americano. Las 24 letras sin movimiento usan esa forma común como punto de partida; J, Z, Ñ, CH, LL y RR llevan movimiento y solo se evalúan si un instructor graba su forma. Valida siempre con una persona sorda o un intérprete de LSCh.</p>
+  </div>
+ </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*CORE*/
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const store = {
+ get(k, d) { try { const v = localStorage.getItem('senascl.' + k); return v ? JSON.parse(v) : d } catch (e) { return d } },
+ set(k, v) { try { localStorage.setItem('senascl.' + k, JSON.stringify(v)) } catch (e) {} }
+};
+
+/* Orden del abecedario dactilológico chileno (30 signos). m = lleva movimiento */
+const ORDER = ['A','B','C','CH','D','E','F','G','H','I','J','K','L','LL','M','N','Ñ','O','P','Q','R','RR','S','T','U','V','W','X','Y','Z'];
+const MOV = new Set(['CH','J','LL','Ñ','RR','Z']);
+/* f: índice, medio, anular, meñique → e estirado · c cerrado · h gancho · k curvo
+   t: posición del pulgar · o: orientación · v: dedos separados · x: cruzados */
+const G = {
+ A:{f:'cccc',t:'side',d:'Puño cerrado con el pulgar estirado al costado del índice.'},
+ B:{f:'eeee',t:'across',d:'Mano plana, dedos juntos hacia arriba y pulgar doblado sobre la palma.'},
+ C:{f:'kkkk',t:'curve',d:'Curva los dedos y el pulgar como si tomaras un vaso: forma una C.'},
+ D:{f:'ekkk',t:'touch1',d:'Índice hacia arriba; medio, anular y meñique curvos tocando la punta del pulgar.'},
+ E:{f:'hhhh',t:'under',d:'Dobla los cuatro dedos hacia abajo; el pulgar queda recogido bajo las puntas.'},
+ F:{f:'keee',t:'touch0',d:'Junta las puntas del pulgar y el índice en un círculo; los otros tres dedos estirados.'},
+ G:{f:'eccc',t:'out',o:'side',d:'Índice y pulgar estirados en paralelo, apuntando hacia el lado.'},
+ H:{f:'eecc',t:'across',o:'side',d:'Índice y medio juntos y estirados, apuntando hacia el lado.'},
+ I:{f:'ccce',t:'across',d:'Solo el meñique hacia arriba; el pulgar sobre los dedos cerrados.'},
+ K:{f:'eecc',t:'up',v:1,d:'Índice y medio en V hacia arriba; la punta del pulgar entre ambos.'},
+ L:{f:'eccc',t:'out',d:'Índice hacia arriba y pulgar hacia el lado: una L.'},
+ M:{f:'cccc',t:'m',d:'Índice, medio y anular doblados sobre el pulgar; la punta del pulgar asoma entre anular y meñique.'},
+ N:{f:'cccc',t:'n',d:'Índice y medio doblados sobre el pulgar; la punta asoma entre medio y anular.'},
+ O:{f:'kkkk',t:'touch0',d:'Las puntas de los dedos tocan la punta del pulgar formando una O.'},
+ P:{f:'eecc',t:'up',v:1,o:'down',d:'Como la K, pero con la mano girada: dedos hacia abajo.'},
+ Q:{f:'eccc',t:'out',o:'down',d:'Como la G, pero con el índice y el pulgar apuntando hacia abajo.'},
+ R:{f:'eecc',t:'across',x:1,d:'Índice y medio estirados y cruzados, el medio sobre el índice.'},
+ S:{f:'cccc',t:'front',d:'Puño cerrado con el pulgar cruzado por delante de los dedos.'},
+ T:{f:'cccc',t:'t',d:'Puño con la punta del pulgar asomando entre el índice y el medio.'},
+ U:{f:'eecc',t:'across',d:'Índice y medio juntos hacia arriba.'},
+ V:{f:'eecc',t:'across',v:1,d:'Índice y medio separados en V.'},
+ W:{f:'eeec',t:'across',v:1,d:'Índice, medio y anular separados hacia arriba.'},
+ X:{f:'hccc',t:'across',d:'Índice doblado como un gancho; los demás cerrados.'},
+ Y:{f:'ccce',t:'out',d:'Pulgar y meñique estirados; los demás cerrados.'},
+};
+const MOVD = 'Letra con movimiento. Su forma varía entre comunidades: pide a un instructor o intérprete de LSCh que la grabe en el modo Instructor para poder practicarla.';
+const STATIC = ORDER.filter(k => !MOV.has(k));
+const WORDS = ['SOL','MAR','PAN','LUNA','CASA','ONCE','PEBRE','PALTA','CUECA','ANDES','PUDU','HUEMUL','CONDOR','COPIHUE','POROTO','QUILTRO','GUAGUA','POLOLO','ARICA','TEMUCO','ATACAMA','VALDIVIA'];
+
+/* ---------- Guía visual (como te ves en la cámara: pulgar a la izquierda) ---------- */
+function guide(k) {
+ const g = G[k];
+ if (!g) return `<text x="60" y="78" text-anchor="middle" font-family="Archivo Black" font-size="52" fill="currentColor" opacity=".35">${k}</text><path d="M24 112 q36 26 72 0" fill="none" stroke="#e11d2e" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/><path d="M90 104 l8 8 -11 3" fill="none" stroke="#e11d2e" stroke-width="5" stroke-linecap="round"/>`;
+ const X = [42, 56, 70, 84], LEN = [44, 50, 46, 36], top = 72;
+ const fingers = [], tips = [];
+ const stroke = (d, w = 12) => `<path d="${d}" fill="none" stroke="var(--handline)" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--hand)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ [...g.f].forEach((st, i) => {
+  let x = X[i], dx = 0;
+  if (g.v && st === 'e') dx = [-8, 6, 14, 0][i];
+  if (g.x && i < 2) dx = i === 0 ? 16 : -16;
+  let d, tip;
+  if (st === 'e') { tip = [x + dx, top - LEN[i]]; d = `M${x} ${top + 4} L${tip[0]} ${tip[1]}`; }
+  else if (st === 'c') { tip = [x, top - 6]; d = `M${x} ${top + 6} L${x} ${top - 6}`; }
+  else if (st === 'h') { tip = [x - 7, top - 10]; d = `M${x} ${top + 4} L${x} ${top - 24} L${x - 7} ${top - 10}`; }
+  else { tip = [x - 18, top - 30]; d = `M${x} ${top + 4} Q${x + 2} ${top - 42} ${tip[0]} ${tip[1]}`; }
+  tips[i] = tip; fingers[i] = { d, c: st === 'c' };
+ });
+ const order = g.x ? [3, 2, 0, 1] : [3, 2, 1, 0];
+ let s = `<rect x="32" y="66" width="62" height="60" rx="16" fill="var(--hand)" stroke="var(--handline)" stroke-width="3"/>`;
+ for (const i of order) s += stroke(fingers[i].d) + (fingers[i].c ? `<path d="M${X[i] - 5} ${top - 2} h10" stroke="var(--handline)" stroke-width="2.5" stroke-linecap="round"/>` : '');
+ const T = { side: 'M36 114 L28 78', across: 'M36 116 L54 98 L72 96', out: 'M36 114 L4 90', curve: 'M38 116 Q8 112 14 82',
+  touch0: `M38 116 Q10 104 ${tips[0][0] + 2} ${tips[0][1] + 6}`, touch1: `M38 116 Q12 104 ${tips[1][0] + 2} ${tips[1][1] + 6}`,
+  under: 'M36 116 L52 92 L72 90', front: 'M36 112 L54 76 L80 76', m: 'M36 116 L58 92 L77 70', n: 'M36 116 L54 92 L63 70', t: 'M36 116 L46 90 L49 66', up: 'M36 116 L46 84 L54 58' }[g.t];
+ const thumbOnTop = ['side', 'front', 'm', 'n', 't', 'touch0', 'touch1', 'up', 'across'].includes(g.t);
+ s = thumbOnTop ? s + stroke(T, 12) : stroke(T, 12) + s;
+ if (g.t === 'under') for (const i of [0, 1, 2, 3]) s += stroke(fingers[i].d);
+ const rot = g.o === 'side' ? 'rotate(-80 62 96)' : g.o === 'down' ? 'rotate(165 62 80)' : '';
+ return `<g transform="${rot}">${s}</g>`;
+}
+
+/* ---------- Estado ---------- */
+let calib = store.get('calib', {});
+let done = new Set(store.get('done', []));
+let thr = store.get('thr', 65) / 100, holdMs = store.get('hold', 700);
+let tab = 'aprender', iA = 0;
+const toastEl = $('#toast');
+function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 1400); }
+let audio = null;
+function chime(ok = true) {
+ try { navigator.vibrate && navigator.vibrate(ok ? 40 : 15) } catch (e) {}
+ if (!audio) return;
+ const n = ok ? [660, 880] : [330];
+ n.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.connect(g); g.connect(audio.destination); const t = audio.currentTime + i * .09; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.start(t); o.stop(t + .26); });
+}
+const evaluable = k => !!G[k] || !!(calib[k] && calib[k].length);
+function setProg() { $('#prog').textContent = `${[...done].filter(k => evaluable(k)).length}/${ORDER.filter(evaluable).length} letras`; }
+
+/* ---------- Pestañas ---------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+ tab = b.dataset.tab;
+ document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+ document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== tab);
+ hold = 0; if (tab !== 'desafio') stopD(); if (tab === 'deletrear' && !word) newWord(); if (tab === 'instructor') renderRec();
+}));
+
+/* ---------- Aprender ---------- */
+function renderA() {
+ const k = ORDER[iA];
+ $('#tgtA').textContent = k; $('#ttlA').textContent = `Letra ${k}`;
+ $('#svgA').innerHTML = guide(k);
+ $('#descA').textContent = G[k] ? G[k].d : MOVD;
+ $('#subA').textContent = evaluable(k) ? (calib[k] ? 'Comparando con la forma grabada por tu instructor' : 'Mantén la forma hasta llenar el círculo') : 'Aún no evaluada (lleva movimiento)';
+ $('#ringA').classList.remove('win');
+ $('#keys').innerHTML = ORDER.map((x, i) => `<button class="key${i === iA ? ' on' : ''}${done.has(x) ? ' done' : ''}${MOV.has(x) ? ' mov' : ''}${calib[x] ? ' rec' : ''}" data-i="${i}" aria-label="Letra ${x}">${x}</button>`).join('');
+ setProg();
+}
+$('#keys').addEventListener('click', e => { const b = e.target.closest('.key'); if (b) { iA = +b.dataset.i; hold = 0; renderA(); } });
+$('#prevA').onclick = () => { iA = (iA + ORDER.length - 1) % ORDER.length; hold = 0; renderA(); };
+$('#nextA').onclick = () => { iA = (iA + 1) % ORDER.length; hold = 0; renderA(); };
+
+/* ---------- Desafío ---------- */
+let dOn = false, dEnd = 0, dPts = 0, dTgt = null, dTimer = null;
+$('#sBest').textContent = store.get('best', 0);
+function pickD() { const pool = ORDER.filter(evaluable).filter(k => k !== dTgt); dTgt = pool[Math.floor(Math.random() * pool.length)]; $('#tgtD').textContent = dTgt; $('#ttlD').textContent = `Haz la ${dTgt}`; $('#gD').hidden = true; hold = 0; }
+function stopD() { if (!dOn) return; dOn = false; clearInterval(dTimer); $('#startD').disabled = false; $('#skipD').disabled = $('#helpD').disabled = true;
+ const best = store.get('best', 0); if (dPts > best) { store.set('best', dPts); $('#sBest').textContent = dPts; toast(`¡Nuevo récord: ${dPts}!`); }
+ $('#ttlD').textContent = `Terminado: ${dPts} puntos`; $('#tgtD').textContent = '✓'; $('#subD').textContent = 'Toca Comenzar para intentarlo de nuevo.'; }
+$('#startD').onclick = () => { if (!camOn) { toast('Primero activa la cámara'); return; } dOn = true; dPts = 0; $('#sPts').textContent = 0; dEnd = Date.now() + 60000; $('#startD').disabled = true; $('#skipD').disabled = $('#helpD').disabled = false; $('#subD').textContent = 'Saltar no resta puntos. La pista sí te deja verla.'; pickD();
+ dTimer = setInterval(() => { const s = Math.max(0, Math.ceil((dEnd - Date.now()) / 1000)); $('#sTime').textContent = s; if (s <= 0) stopD(); }, 200); };
+$('#skipD').onclick = () => pickD();
+$('#helpD').onclick = () => { $('#gD').hidden = false; $('#svgD').innerHTML = guide(dTgt); $('#descD').textContent = G[dTgt] ? G[dTgt].d : ''; };
+
+/* ---------- Deletrear ---------- */
+let word = null, wi = 0;
+const splitW = w => { const out = []; for (let i = 0; i < w.length; i++) { const two = w.slice(i, i + 2); if (['CH', 'LL', 'RR'].includes(two)) { out.push(two); i++; } else out.push(w[i]); } return out; };
+function newWord() { const ok = WORDS.filter(w => splitW(w).every(evaluable)); let w; do { w = ok[Math.floor(Math.random() * ok.length)] } while (ok.length > 1 && w === (word && word.join(''))); word = splitW(w); wi = 0; renderW(); }
+function renderW() {
+ $('#word').innerHTML = word.map((c, i) => `<span class="${i < wi ? 'ok' : i === wi ? 'now' : ''}">${c}</span>`).join('');
+ const k = word[wi]; $('#tgtW').textContent = k || '✓'; $('#ttlW').textContent = k ? `Letra ${wi + 1} de ${word.length}` : '¡Palabra lista!';
+ $('#svgW').innerHTML = k ? guide(k) : ''; $('#descW').textContent = k ? (G[k] ? G[k].d : '') : ''; $('#ringW').classList.remove('win'); hold = 0;
+}
+$('#skipW').onclick = () => { if (word && wi < word.length) { wi++; renderW(); if (wi >= word.length) setTimeout(newWord, 900); } };
+$('#nextW').onclick = newWord;
+
+/* ---------- Instructor ---------- */
+$('#recSel').innerHTML = ORDER.map(k => `<option value="${k}">${k}${MOV.has(k) ? ' (movimiento)' : ''}</option>`).join('');
+function renderRec() {
+ const ks = Object.keys(calib).filter(k => calib[k] && calib[k].length);
+ $('#recList').innerHTML = ks.length ? ks.map(k => `<div class="item"><b>${k}</b><span>${calib[k].length} muestras</span><button class="btn" data-del="${k}">Borrar</button></div>`).join('') : '<p class="sub">Aún no hay letras grabadas.</p>';
+}
+$('#recList').addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.del; if (!k) return; delete calib[k]; store.set('calib', calib); renderRec(); renderA(); toast(`Grabación de ${k} borrada`); });
+let recording = null;
+$('#recBtn').onclick = () => {
+ const k = $('#recSel').value; const cd = $('#cd'); let n = 3; cd.style.display = 'grid'; cd.textContent = n;
+ const iv = setInterval(() => { n--; if (n > 0) { cd.textContent = n; return; } clearInterval(iv); cd.textContent = '●'; recording = { k, vecs: [], until: performance.now() + 1500 }; }, 700);
+};
+function finishRec() {
+ const { k, vecs } = recording; recording = null; $('#cd').style.display = 'none';
+ if (vecs.length < 8) { toast('No vi bien la mano, intenta de nuevo'); chime(false); return; }
+ calib[k] = vecs.filter((_, i) => i % 2 === 0).map(v => v.map(x => Math.round(x * 1000) / 1000)); store.set('calib', calib);
+ renderRec(); renderA(); toast(`Forma de ${k} guardada`); chime();
+}
+$('#copyRec').onclick = async () => { const txt = JSON.stringify(calib); try { await navigator.clipboard.writeText(txt); toast('Grabaciones copiadas'); } catch (e) { const b = $('#recBox'); b.hidden = false; b.value = txt; b.select(); toast('Cópialas desde el cuadro'); } };
+$('#pasteRec').onclick = () => { const b = $('#recBox'); if (b.hidden || !b.value.trim()) { b.hidden = false; b.value = ''; b.focus(); return; }
+ try { const d = JSON.parse(b.value); let n = 0; for (const [k, v] of Object.entries(d)) if (ORDER.includes(k) && Array.isArray(v) && v.every(a => Array.isArray(a) && a.length === 63 && a.every(Number.isFinite))) { calib[k] = v; n++; }
+  store.set('calib', calib); renderRec(); renderA(); b.hidden = true; toast(`${n} letras importadas`); } catch (e) { toast('Ese texto no es válido'); } };
+const thrEl = $('#thr'), holdEl = $('#hold');
+thrEl.value = thr * 100; holdEl.value = holdMs;
+const showSet = () => { $('#thrV').textContent = thr < .6 ? 'baja' : thr < .75 ? 'media' : 'alta'; $('#holdV').textContent = (holdMs / 1000).toFixed(1) + ' s'; };
+thrEl.oninput = () => { thr = thrEl.value / 100; store.set('thr', +thrEl.value); showSet(); };
+holdEl.oninput = () => { holdMs = +holdEl.value; store.set('hold', holdMs); showSet(); };
+$('#resetP').onclick = () => { done = new Set(); store.set('done', []); renderA(); toast('Progreso reiniciado'); };
+showSet();
+
+/* ---------- Cámara + MediaPipe ---------- */
+const VER = '0.10.14';
+const video = $('#video'), cv = $('#cv'), ctx = cv.getContext('2d');
+let lm = null, camOn = false, facing = 'user', stream = null, lastT = -1, hold = 0, lastFrame = performance.now(), smooth = null;
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+async function openCam() {
+ if (stream) stream.getTracks().forEach(t => t.stop());
+ stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+ video.srcObject = stream; await video.play();
+ $('#cam').classList.toggle('mirror', facing === 'user');
+}
+$('#go').onclick = async () => {
+ const err = $('#err'); err.textContent = ''; $('#go').disabled = true; $('#go').textContent = 'Cargando…';
+ try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+ try {
+  if (!window.isSecureContext) throw new Error('la página debe abrirse con https');
+  await openCam();
+  const { FilesetResolver, HandLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
+  const fs = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
+  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .6, minTrackingConfidence: .5 });
+  try { lm = await HandLandmarker.createFromOptions(fs, opts('GPU')); } catch (e) { lm = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+  camOn = true; $('#start').hidden = true; $('#flip').disabled = false; $('#recBtn').disabled = false; $('#det').style.display = 'block';
+  requestAnimationFrame(loop);
+ } catch (e) {
+  $('#go').disabled = false; $('#go').textContent = 'Reintentar';
+  err.textContent = 'No se pudo activar: ' + (e && e.message ? e.message : e) + '. Revisa el permiso de cámara del navegador.';
+ }
+};
+$('#flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); } catch (e) { facing = 'user'; await openCam(); toast('Este equipo no tiene otra cámara'); } };
+
+function currentTarget() {
+ if (tab === 'aprender') return ORDER[iA];
+ if (tab === 'desafio') return dOn ? dTgt : null;
+ if (tab === 'deletrear') return word && word[wi];
+ return null;
+}
+const UI = { aprender: ['#ringA', '#mA', '#hintA'], desafio: ['#ringD', '#mD', '#hintD'], deletrear: ['#ringW', '#mW', '#hintW'] };
+
+function success(k) {
+ chime();
+ if (tab === 'aprender') {
+  const first = !done.has(k); done.add(k); store.set('done', [...done]);
+  $('#ringA').classList.add('win'); toast(first ? `¡Lograste la ${k}!` : `¡Bien! ${k}`);
+  setTimeout(() => { let n = iA; for (let s = 1; s <= ORDER.length; s++) { const j = (iA + s) % ORDER.length; if (evaluable(ORDER[j]) && !done.has(ORDER[j])) { n = j; break; } if (s === ORDER.length) n = (iA + 1) % ORDER.length; } iA = n; renderA(); }, 900);
+ } else if (tab === 'desafio') { dPts++; $('#sPts').textContent = dPts; $('#ringD').classList.add('win'); setTimeout(() => { $('#ringD').classList.remove('win'); pickD(); }, 350); }
+ else if (tab === 'deletrear') { wi++; $('#ringW').classList.add('win'); renderW(); if (wi >= word.length) { toast(`¡${word.join('')}!`); setTimeout(newWord, 1300); } }
+}
+
+function loop(now) {
+ requestAnimationFrame(loop);
+ const dt = Math.min(100, now - lastFrame); lastFrame = now;
+ if (!lm || video.readyState < 2 || video.currentTime === lastT) return;
+ lastT = video.currentTime;
+ const res = lm.detectForVideo(video, now);
+ cv.width = video.videoWidth; cv.height = video.videoHeight; ctx.clearRect(0, 0, cv.width, cv.height);
+ const raw = res.landmarks && res.landmarks[0];
+ const k = currentTarget(), ui = UI[tab];
+ if (!raw) {
+  smooth = null; hold = Math.max(0, hold - dt / holdMs * 2);
+  $('#detL').textContent = '–'; const tip = $('#tip'); tip.style.display = camOn && tab !== 'instructor' ? 'block' : 'none'; tip.textContent = 'Muestra tu mano completa frente a la cámara';
+  if (ui) { $(ui[0]).style.setProperty('--p', hold * 100); $(ui[1]).style.width = '0%'; }
+  return;
+ }
+ // Suavizado: reduce el temblor entre cuadros
+ smooth = smooth ? raw.map((p, i) => ({ x: smooth[i].x * .5 + p.x * .5, y: smooth[i].y * .5 + p.y * .5, z: smooth[i].z * .5 + p.z * .5 })) : raw.map(p => ({ ...p }));
+ const W = cv.width, H = cv.height, aspect = W / H;
+ ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / 160); ctx.strokeStyle = 'rgba(255,255,255,.85)';
+ for (const [a, b] of BONES) { ctx.beginPath(); ctx.moveTo(smooth[a].x * W, smooth[a].y * H); ctx.lineTo(smooth[b].x * W, smooth[b].y * H); ctx.stroke(); }
+ smooth.forEach((p, i) => { ctx.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#ff5a66' : '#6f9bff'; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(4, W / 110), 0, 7); ctx.fill(); });
+
+ const { out, vec } = Core.scoreAll(smooth, aspect, calib);
+ if (recording) { recording.vecs.push(vec); if (performance.now() > recording.until) finishRec(); }
+ let best = null, bs = 0; for (const [key, r] of Object.entries(out)) if (r.score > bs) { bs = r.score; best = key; }
+ $('#detL').textContent = bs >= thr ? best : '–';
+ const tip = $('#tip');
+ if (!k || !ui || !evaluable(k)) { tip.style.display = 'none'; return; }
+ const r = out[k] || { score: 0, hint: '' };
+ const good = r.score >= thr;
+ hold = good ? hold + dt / holdMs : Math.max(0, hold - dt / holdMs * 1.5);
+ $(ui[0]).style.setProperty('--p', Math.min(1, hold) * 100);
+ $(ui[1]).style.width = Math.round(r.score * 100) + '%';
+ const msg = good ? '¡Así! Mantén…' : (r.hint || (bs >= thr && best !== k ? `Eso parece una ${best}` : 'Ajusta la forma'));
+ $(ui[2]).textContent = tab === 'desafio' && !good ? '' : msg;
+ tip.style.display = 'block'; tip.textContent = msg;
+ if (hold >= 1) { hold = 0; success(k); }
+}
+
+renderA();
+}
+</script>
+</body>
+</html>
