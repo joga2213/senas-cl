@@ -89,6 +89,12 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
 .note{font-size:14px;color:var(--soft);margin-top:14px}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-20px);background:var(--ok);color:#fff;font-weight:700;padding:12px 22px;border-radius:99px;opacity:0;transition:.25s;z-index:20;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.swipe{position:absolute;top:50%;transform:translateY(-50%);font:400 84px/1 "Archivo Black",sans-serif;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .15s}
+.swipe.l{left:16px}.swipe.r{right:16px}.swipe.show{opacity:1}
+.fingers{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.fingers span{font-size:13px;font-weight:700;padding:4px 9px;border-radius:99px;background:var(--line);color:var(--soft)}
+.fingers span.ok{background:#d7f5e3;color:#0b6b38}.fingers span.no{background:#ffe1e4;color:#b0111f}
+:root[data-theme=dark] .fingers span.ok{background:#0f3b24;color:#7ee2a8}:root[data-theme=dark] .fingers span.no{background:#4a1219;color:#ff9aa4}
 .countdown{position:absolute;inset:0;display:none;place-items:center;font:400 110px "Archivo Black",sans-serif;color:#fff;background:rgba(225,29,46,.35)}
 [hidden]{display:none!important}
 @media(max-width:600px){.ring{width:104px;height:104px}.ring span{font-size:44px}.card{padding:16px}}
@@ -114,6 +120,7 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
    <div class="det" id="det">Veo <b id="detL">–</b></div>
    <div class="tip" id="tip"></div>
    <div class="countdown" id="cd"></div>
+   <div class="swipe l" id="swL">‹</div><div class="swipe r" id="swR">›</div>
    <div class="start" id="start">
     <strong style="font:400 26px 'Archivo Black'">Tu cámara es tu espejo</strong>
     <p>Haz la letra frente a la cámara y mantenla un momento. Todo se procesa en tu teléfono; el video no se envía a ninguna parte.</p>
@@ -133,10 +140,12 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
    <div class="target">
     <div class="ring" id="ringA"><span id="tgtA">A</span></div>
     <div><h2 id="ttlA">Letra A</h2><p class="sub" id="subA">Mantén la forma hasta llenar el círculo</p>
-     <div class="meter"><i id="mA"></i></div><p class="hint" id="hintA"></p></div>
+     <div class="meter"><i id="mA"></i></div><div class="fingers" id="fA"></div><p class="hint" id="hintA"></p></div>
    </div>
    <div class="guide"><svg id="svgA" viewBox="-20 -20 160 170" aria-hidden="true"></svg><p class="desc" id="descA"></p></div>
    <div class="row"><button class="btn" id="prevA">‹ Anterior</button><button class="btn" id="nextA">Siguiente ›</button></div>
+   <div class="row"><button class="btn" id="calA" disabled>Calibrar esta letra con mi mano</button></div>
+   <p class="note" id="swHelp">Desliza la mano abierta hacia la izquierda para avanzar y hacia la derecha para volver.</p>
    <div class="keys" id="keys"></div>
    <p class="note">Punto verde: letra lograda · Punto rojo: forma grabada por un instructor · Borde punteado: letra con movimiento.</p>
   </div>
@@ -171,11 +180,11 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
 
   <!-- DELETREAR -->
   <div data-panel="deletrear" class="card" hidden>
-   <h2>Deletrea palabras chilenas</h2><p class="sub" id="wHint">Letra por letra, mantén cada una hasta que se marque.</p>
+   <h2>Deletrea palabras chilenas</h2><p class="sub" id="wHint">Letra por letra, mantén cada una hasta que se marque. Desliza la mano para saltar o volver una letra.</p>
    <div class="word" id="word"></div>
    <div class="target">
     <div class="ring" id="ringW"><span id="tgtW">–</span></div>
-    <div><h2 id="ttlW"></h2><div class="meter"><i id="mW"></i></div><p class="hint" id="hintW"></p></div>
+    <div><h2 id="ttlW"></h2><div class="meter"><i id="mW"></i></div><div class="fingers" id="fW"></div><p class="hint" id="hintW"></p></div>
    </div>
    <div class="guide"><svg id="svgW" viewBox="-20 -20 160 170" aria-hidden="true"></svg><p class="desc" id="descW"></p></div>
    <div class="row"><button class="btn" id="skipW">Saltar letra</button><button class="btn" id="nextW">Otra palabra</button></div>
@@ -191,6 +200,7 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
    <div class="list" id="recList"></div>
    <div class="row"><button class="btn" id="copyRec">Copiar grabaciones</button><button class="btn" id="pasteRec">Pegar grabaciones</button></div>
    <textarea id="recBox" hidden rows="4" class="btn" style="width:100%;margin-top:10px;font:14px monospace;text-align:left" placeholder="Pega aquí las grabaciones compartidas y toca de nuevo «Pegar grabaciones»"></textarea>
+   <label class="field" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="swOn" style="width:24px;height:24px;accent-color:var(--blue2)"> Cambiar de letra o seña deslizando la mano</label>
    <label class="field">Exigencia: <span id="thrV"></span><input type="range" id="thr" min="50" max="85" step="5"></label>
    <label class="field">Tiempo para sostener la seña: <span id="holdV"></span><input type="range" id="hold" min="300" max="1500" step="100"></label>
    <div class="row"><button class="btn" id="resetP">Reiniciar progreso</button></div>
@@ -549,7 +559,8 @@ function guide(k) {
 /* ---------- Estado ---------- */
 let calib = store.get('calib', {});
 let done = new Set(store.get('done', []));
-let thr = store.get('thr', 65) / 100, holdMs = store.get('hold', 700);
+let thr = store.get('thr', 60) / 100, holdMs = store.get('hold', 600);
+let swOn = store.get('swOn', true);
 let tab = 'aprender', iA = 0;
 const toastEl = $('#toast');
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 1400); }
@@ -574,6 +585,8 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 /* ---------- Aprender ---------- */
 function renderA() {
  const k = ORDER[iA];
+ $('#calA').textContent = calib[k] ? 'Volver a la forma original' : 'Calibrar esta letra con mi mano';
+ $('#fA').innerHTML = '';
  $('#tgtA').textContent = k; $('#ttlA').textContent = `Letra ${k}`;
  $('#svgA').innerHTML = guide(k);
  $('#descA').textContent = G[k] ? G[k].d : MOVD;
@@ -641,10 +654,13 @@ function renderRec() {
 }
 $('#recList').addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.del; if (!k) return; delete calib[k]; store.set('calib', calib); renderRec(); renderA(); toast(`Grabación de ${k} borrada`); });
 let recording = null;
-$('#recBtn').onclick = () => {
- const k = $('#recSel').value; const cd = $('#cd'); let n = 3; cd.style.display = 'grid'; cd.textContent = n;
+$('#recBtn').onclick = () => startRec($('#recSel').value);
+$('#calA').onclick = () => { const k = ORDER[iA]; if (calib[k]) { delete calib[k]; store.set('calib', calib); renderA(); toast(`${k}: forma original`); } else startRec(k); };
+function startRec(k) {
+ if (!camOn || recording) return;
+ const cd = $('#cd'); let n = 3; cd.style.display = 'grid'; cd.textContent = n; toast(`Prepara la ${k}…`);
  const iv = setInterval(() => { n--; if (n > 0) { cd.textContent = n; return; } clearInterval(iv); cd.textContent = '●'; recording = { k, vecs: [], until: performance.now() + 1500 }; }, 700);
-};
+}
 function finishRec() {
  const { k, vecs } = recording; recording = null; $('#cd').style.display = 'none';
  if (vecs.length < 8) { toast('No vi bien la mano, intenta de nuevo'); chime(false); return; }
@@ -660,6 +676,8 @@ thrEl.value = thr * 100; holdEl.value = holdMs;
 const showSet = () => { $('#thrV').textContent = thr < .6 ? 'baja' : thr < .75 ? 'media' : 'alta'; $('#holdV').textContent = (holdMs / 1000).toFixed(1) + ' s'; };
 thrEl.oninput = () => { thr = thrEl.value / 100; store.set('thr', +thrEl.value); showSet(); };
 holdEl.oninput = () => { holdMs = +holdEl.value; store.set('hold', holdMs); showSet(); };
+$('#swOn').checked = swOn; $('#swOn').onchange = () => { swOn = $('#swOn').checked; store.set('swOn', swOn); $('#swHelp').hidden = !swOn; };
+$('#swHelp').hidden = !swOn;
 $('#resetP').onclick = () => { done = new Set(); store.set('done', []); renderA(); toast('Progreso reiniciado'); };
 showSet();
 
@@ -694,7 +712,7 @@ $('#go').onclick = async () => {
   const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .6, minTrackingConfidence: .5 });
   try { lm = await HandLandmarker.createFromOptions(fs, opts('GPU')); } catch (e) { lm = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
   vision = { FilesetResolver, fs }; if (tab === 'senas') loadFace();
-  camOn = true; $('#start').hidden = true; $('#flip').disabled = false; $('#recBtn').disabled = false; $('#det').style.display = 'block';
+  camOn = true; $('#start').hidden = true; $('#flip').disabled = false; $('#recBtn').disabled = false; $('#calA').disabled = false; $('#det').style.display = 'block';
   requestAnimationFrame(loop);
  } catch (e) {
   $('#go').disabled = false; $('#go').textContent = 'Reintentar';
@@ -703,6 +721,35 @@ $('#go').onclick = async () => {
 };
 $('#flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); } catch (e) { facing = 'user'; await openCam(); toast('Este equipo no tiene otra cámara'); } };
 
+/* Deslizar: mano abierta moviéndose rápido de lado (en pantalla) */
+let swHist = [], swLast = 0, swBlock = 0;
+function swipeCheck(l, nHands, now, F) {
+ if (!swOn || nHands !== 1 || !F || F.ext.filter(v => v > .5).length < 3) { swHist = []; return 0; }
+ const sx = facing === 'user' ? 1 - l[9].x : l[9].x, sz = Math.hypot(l[9].x - l[0].x, l[9].y - l[0].y);
+ swHist.push({ t: now, x: sx, y: l[9].y }); while (swHist.length && now - swHist[0].t > 350) swHist.shift();
+ if (now - swLast < 900 || swHist.length < 4) return 0;
+ const dx = sx - swHist[0].x, dy = l[9].y - swHist[0].y;
+ if (Math.abs(dx) > Math.max(.22, sz * 1.6) && Math.abs(dy) < Math.abs(dx) * .6) { swLast = now; swHist = []; swBlock = now + 600; return dx < 0 ? 1 : -1; }
+ return 0;
+}
+function flashSwipe(dir) { const el = $(dir > 0 ? '#swL' : '#swR'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 350); }
+function navigate(dir) {
+ flashSwipe(dir); hold = 0; scoreE = 0;
+ if (tab === 'aprender') { iA = (iA + dir + ORDER.length) % ORDER.length; renderA(); }
+ else if (tab === 'senas') { iS = (iS + dir + SG.length) % SG.length; renderS(); }
+ else if (tab === 'desafio' && dOn) pickD();
+ else if (tab === 'deletrear' && word) { wi = Math.max(0, Math.min(word.length - 1, wi + dir)); renderW(); }
+}
+let scoreE = 0, goodNow = false;
+const FN = ['Pulgar', 'Índice', 'Medio', 'Anular', 'Meñique'];
+function fingerChips(k, F, r) {
+ const g = G[k]; if (!g || r.calib) return '';
+ const want = { e: F.ext, c: F.cur, h: F.hook, k: F.curve };
+ const ok = [...g.f].map((st, i) => (st === 'c' ? Math.max(F.cur[i], F.hook[i]) : want[st][i]) > .5);
+ const conds = Core.RULES[k] ? Core.RULES[k](F) : [];
+ const th = conds.filter(([, h]) => /pulgar/i.test(h)).every(([sc]) => sc > .5);
+ return [th, ...ok].map((v, i) => `<span class="${v ? 'ok' : 'no'}">${v ? '✓' : '✗'} ${FN[i]}</span>`).join('');
+}
 function currentTarget() {
  if (tab === 'aprender') return ORDER[iA];
  if (tab === 'desafio') return dOn ? dTgt : null;
@@ -742,6 +789,10 @@ function senasFrame(all, now, dt) {
  const tip = $('#tip');
  hist.push({ t: now, hands, face: lastFace }); while (hist.length && now - hist[0].t > 1600) hist.shift();
  if (!hands.length) { hold = Math.max(0, hold - dt / holdMs * 2); $('#ringS').style.setProperty('--p', hold * 100); $('#mS').style.width = '0%'; $('#hintS').textContent = ''; tip.style.display = 'block'; tip.textContent = 'Muestra tus manos frente a la cámara'; return; }
+ if (hands.length === 1 && SG[iS].id !== 'hola' && (!lastFace || hands[0].l[0].y > lastFace.bottom)) {
+  const d = swipeCheck(hands[0].l, 1, now, hands[0].F); if (d) { navigate(d); return; }
+ } else swHist = [];
+ if (now < swBlock) return;
  const r = SG[iS].detect(hist);
  $('#mS').style.width = Math.round(r.score * 100) + '%';
  const good = r.score >= .99;
@@ -778,6 +829,9 @@ function loop(now) {
  for (const [a, b] of BONES) { ctx.beginPath(); ctx.moveTo(smooth[a].x * W, smooth[a].y * H); ctx.lineTo(smooth[b].x * W, smooth[b].y * H); ctx.stroke(); }
  smooth.forEach((p, i) => { ctx.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#ff5a66' : '#6f9bff'; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(4, W / 110), 0, 7); ctx.fill(); });
 
+ const F0 = Core.features(smooth, aspect);
+ const dir = swipeCheck(smooth, all.length, now, F0);
+ if (dir && tab !== 'instructor' && !recording) { navigate(dir); return; }
  const { out, vec } = Core.scoreAll(smooth, aspect, calib);
  if (recording) { recording.vecs.push(vec); if (performance.now() > recording.until) finishRec(); }
  let best = null, bs = 0; for (const [key, r] of Object.entries(out)) if (r.score > bs) { bs = r.score; best = key; }
@@ -785,14 +839,22 @@ function loop(now) {
  const tip = $('#tip');
  if (!k || !ui || !evaluable(k)) { tip.style.display = 'none'; return; }
  const r = out[k] || { score: 0, hint: '' };
- const good = r.score >= thr;
- hold = good ? hold + dt / holdMs : Math.max(0, hold - dt / holdMs * 1.5);
+ // Encuadre: mano muy lejos o cortada en el borde
+ const hs = Math.hypot((smooth[9].x - smooth[0].x) * aspect, smooth[9].y - smooth[0].y);
+ const cut = smooth.some(p => p.x < .02 || p.x > .98 || p.y < .02 || p.y > .98);
+ // Puntaje suavizado + histéresis: no parpadea cuando estás justo en el límite
+ scoreE = scoreE * .6 + r.score * .4;
+ goodNow = goodNow ? scoreE >= thr - .12 : scoreE >= thr;
+ const good = goodNow && now > swBlock;
+ hold = good ? hold + dt / holdMs : Math.max(0, hold - dt / holdMs * .8);
  $(ui[0]).style.setProperty('--p', Math.min(1, hold) * 100);
- $(ui[1]).style.width = Math.round(r.score * 100) + '%';
- const msg = good ? '¡Así! Mantén…' : (r.hint || (bs >= thr && best !== k ? `Eso parece una ${best}` : 'Ajusta la forma'));
+ $(ui[1]).style.width = Math.round(scoreE * 100) + '%';
+ const chips = tab === 'aprender' ? '#fA' : tab === 'deletrear' ? '#fW' : null;
+ if (chips) $(chips).innerHTML = fingerChips(k, F0, r);
+ const msg = cut ? 'Mete toda la mano en la imagen' : hs < .13 ? 'Acerca un poco la mano' : good ? '¡Así! Mantén…' : (r.hint || (bs >= thr && best !== k ? `Eso parece una ${best}` : 'Ajusta la forma'));
  $(ui[2]).textContent = tab === 'desafio' && !good ? '' : msg;
  tip.style.display = 'block'; tip.textContent = msg;
- if (hold >= 1) { hold = 0; success(k); }
+ if (hold >= 1) { hold = 0; scoreE = 0; goodNow = false; success(k); }
 }
 
 renderA();
