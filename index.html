@@ -36,9 +36,32 @@ nav button[aria-selected=true]{color:#fff;border-color:#ff5a66}
 @media(min-width:900px){.cam{max-height:none}}
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cam.mirror video,.cam.mirror canvas{transform:scaleX(-1)}
-.cam .det{position:absolute;left:12px;top:12px;background:rgba(6,16,42,.75);color:#fff;border-radius:14px;padding:6px 12px;font-weight:700;font-size:15px;display:none}
+.cam .det{position:absolute;right:12px;top:12px;background:rgba(6,16,42,.75);color:#fff;border-radius:14px;padding:6px 12px;font-weight:700;font-size:15px;display:none}
 .cam .det b{font:400 26px/1 "Archivo Black",sans-serif;margin-left:6px;vertical-align:-3px}
-.cam .tip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(255,255,255,.95);color:#0d1530;border-radius:99px;padding:8px 16px;font-weight:700;font-size:15px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;display:none}
+.cam .tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(255,255,255,.95);color:#0d1530;border-radius:16px;padding:7px 14px;font-weight:700;font-size:15px;line-height:1.25;text-align:center;width:max-content;max-width:94%;display:none}
+.cam .tip.good{background:#119a52;color:#fff}
+/* HUD sobre la cámara: letra objetivo, progreso y dedos, sin tener que bajar */
+.hud{position:absolute;left:10px;top:10px;display:none;align-items:center;gap:8px;pointer-events:none}
+.hud .ring{width:68px;height:68px}.hud .ring::before{inset:6px}.hud .ring span{font-size:30px}
+.hud .ring span.word{font-size:13px;font-family:"Atkinson Hyperlegible";font-weight:700;text-align:center;line-height:1.1;padding:0 4px}
+.hudf{position:absolute;left:8px;right:8px;bottom:52px;display:none;justify-content:center;gap:4px;flex-wrap:wrap;margin:0;pointer-events:none}
+.cam .hudf{flex-wrap:nowrap}.cam .hudf span{font-size:11.5px;padding:3px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.cam.on .hud{display:flex}.cam.on .hudf{display:flex}
+.cam video.boost{filter:brightness(var(--b,1)) contrast(1.08)}
+.lightframe{position:fixed;inset:0;border:clamp(18px,5vw,36px) solid #fff;box-shadow:inset 0 0 40px 10px rgba(255,255,255,.9);pointer-events:none;z-index:15;display:none}
+body.light .lightframe{display:block}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:15px}
+.btn.on{background:#fff6cc;border-color:#ffb020}
+@media(max-width:899px){
+ .camwrap{position:sticky;top:0;z-index:8;background:var(--bg);margin:-16px calc(-1*max(4vw,16px)) 0;padding:8px max(4vw,16px) 8px;box-shadow:0 6px 14px -10px rgba(0,0,0,.35)}
+ .cam{max-height:44vh;border-radius:18px}
+ .camtools{margin-top:8px}.camtools .sub{display:none}
+ /* En el teléfono la retroalimentación vive sobre la cámara */
+ .cam.on~* .x,[data-panel] .meter,[data-panel] .fingers{display:none}
+ .cam.on ~ .camtools{display:flex}
+ .target .ring{display:none}.target{grid-template-columns:minmax(0,1fr)}
+ [data-panel] .hint{display:none}
+}
 .cam .start{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#fff;padding:20px;background:radial-gradient(circle at 50% 40%,#1d3f94,#06102a)}
 .cam .start p{margin:0;color:#c9d6ff;max-width:34ch}
 .camtools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -118,6 +141,8 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
   <div class="cam mirror" id="cam">
    <video id="video" playsinline muted></video><canvas id="cv"></canvas>
    <div class="det" id="det">Veo <b id="detL">–</b></div>
+   <div class="hud" id="hud"><div class="ring" id="hudRing"><span id="hudL"></span></div></div>
+   <div class="fingers hudf" id="hudF"></div>
    <div class="tip" id="tip"></div>
    <div class="countdown" id="cd"></div>
    <div class="swipe l" id="swL">‹</div><div class="swipe r" id="swR">›</div>
@@ -129,7 +154,8 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
    </div>
   </div>
   <div class="camtools">
-   <button class="btn" id="flip" disabled>Cambiar cámara</button>
+   <button class="btn sm" id="flip" disabled>Cambiar cámara</button>
+   <button class="btn sm" id="lightBtn">Luz de pantalla</button>
    <span class="sub" style="align-self:center">Con la trasera puedes revisar las señas de otra persona.</span>
   </div>
  </section>
@@ -209,6 +235,7 @@ input[type=range]{width:100%;accent-color:var(--blue2);height:32px}
  </section>
 </div>
 <div class="toast" id="toast"></div>
+<div class="lightframe"></div>
 
 <script>
 /* Núcleo de reconocimiento: sin DOM, probado aparte. */
@@ -750,6 +777,32 @@ function fingerChips(k, F, r) {
  const th = conds.filter(([, h]) => /pulgar/i.test(h)).every(([sc]) => sc > .5);
  return [th, ...ok].map((v, i) => `<span class="${v ? 'ok' : 'no'}">${v ? '✓' : '✗'} ${FN[i]}</span>`).join('');
 }
+/* HUD sobre la cámara */
+function hud(label, p, chips, word = false) {
+ const h = $('#hudL'); h.textContent = label || ''; h.className = word ? 'word' : '';
+ $('#hudRing').style.setProperty('--p', Math.min(1, p) * 100);
+ if (chips !== undefined) $('#hudF').innerHTML = chips;
+}
+function tipMsg(msg, good = false) { const t = $('#tip'); t.style.display = msg ? 'block' : 'none'; t.textContent = msg || ''; t.classList.toggle('good', good); }
+/* Poca luz: se mide el brillo y se aclara la imagen que analiza el modelo */
+const enh = document.createElement('canvas'), ectx = enh.getContext('2d', { willReadFrequently: true });
+const probe = document.createElement('canvas'); probe.width = 32; probe.height = 24; const pctx = probe.getContext('2d', { willReadFrequently: true });
+let gain = 1, lumN = 0, darkWarned = false;
+function measureLight() {
+ pctx.drawImage(video, 0, 0, 32, 24); const d = pctx.getImageData(0, 0, 32, 24).data; let t = 0;
+ for (let i = 0; i < d.length; i += 4) t += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
+ const avg = t / (d.length / 4);
+ const target = avg < 85 ? Math.min(2.6, 105 / Math.max(avg, 20)) : 1;
+ gain = gain * .7 + target * .3;
+ video.classList.toggle('boost', gain > 1.08); video.style.setProperty('--b', gain.toFixed(2));
+ if (avg < 45 && !darkWarned && !document.body.classList.contains('light')) { darkWarned = true; toast('Hay poca luz: enciende una lámpara o usa «Luz de pantalla»'); }
+}
+function frameSource() {
+ if (gain <= 1.08) return video;
+ if (enh.width !== video.videoWidth) { enh.width = video.videoWidth; enh.height = video.videoHeight; }
+ ectx.filter = `brightness(${gain.toFixed(2)}) contrast(1.08)`; ectx.drawImage(video, 0, 0); return enh;
+}
+$('#lightBtn').onclick = () => { const on = document.body.classList.toggle('light'); $('#lightBtn').classList.toggle('on', on); if (on) toast('Pantalla como luz: acerca el teléfono a tu mano'); };
 function currentTarget() {
  if (tab === 'aprender') return ORDER[iA];
  if (tab === 'desafio') return dOn ? dTgt : null;
@@ -774,13 +827,13 @@ function drawHand(l, W, H) {
  l.forEach((p, i) => { ctx.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#ff5a66' : '#6f9bff'; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(4, W / 110), 0, 7); ctx.fill(); });
 }
 let sm2 = [];
-function senasFrame(all, now, dt) {
+function senasFrame(all, now, dt, src) {
  const W = cv.width, H = cv.height, aspect = W / H;
  // Suavizado emparejando cada mano con la más cercana del cuadro anterior
  sm2 = all.map(l => { const prev = sm2.find(p => Math.hypot(p[0].x - l[0].x, p[0].y - l[0].y) < .15); return prev ? l.map((p, i) => ({ x: prev[i].x * .5 + p.x * .5, y: prev[i].y * .5 + p.y * .5, z: prev[i].z * .5 + p.z * .5 })) : l.map(p => ({ ...p })); });
  sm2.forEach(l => drawHand(l, W, H));
  if (face && (fN++ % 2 === 0)) {
-  try { const r = face.detectForVideo(video, now); const d = r.detections && r.detections[0];
+  try { const r = face.detectForVideo(src || video, now); const d = r.detections && r.detections[0];
    if (d) { const b = d.boundingBox, kp = d.keypoints; lastFace = { cx: (b.originX + b.width / 2) / W * aspect, w: b.width / W * aspect, top: b.originY / H, bottom: (b.originY + b.height) / H, eyeY: kp && kp.length > 1 ? (kp[0].y + kp[1].y) / 2 : (b.originY + b.height * .38) / H, t: now }; }
    else lastFace = null; } catch (e) {}
  }
@@ -788,7 +841,7 @@ function senasFrame(all, now, dt) {
  const hands = sm2.map(l => ({ l, aspect, F: Core.features(l, aspect), s: Math.hypot((l[9].x - l[0].x) * aspect, l[9].y - l[0].y) || 1e-6 }));
  const tip = $('#tip');
  hist.push({ t: now, hands, face: lastFace }); while (hist.length && now - hist[0].t > 1600) hist.shift();
- if (!hands.length) { hold = Math.max(0, hold - dt / holdMs * 2); $('#ringS').style.setProperty('--p', hold * 100); $('#mS').style.width = '0%'; $('#hintS').textContent = ''; tip.style.display = 'block'; tip.textContent = 'Muestra tus manos frente a la cámara'; return; }
+ if (!hands.length) { hold = Math.max(0, hold - dt / holdMs * 2); $('#ringS').style.setProperty('--p', hold * 100); $('#mS').style.width = '0%'; $('#hintS').textContent = ''; tipMsg('Muestra tus manos a la cámara'); hud(SG[iS].name, hold, '', true); return; }
  if (hands.length === 1 && SG[iS].id !== 'hola' && (!lastFace || hands[0].l[0].y > lastFace.bottom)) {
   const d = swipeCheck(hands[0].l, 1, now, hands[0].F); if (d) { navigate(d); return; }
  } else swHist = [];
@@ -799,7 +852,7 @@ function senasFrame(all, now, dt) {
  if (r.event) { hold = 1; } else hold = good ? hold + dt / holdMs : Math.max(0, hold - dt / holdMs * 1.5);
  $('#ringS').style.setProperty('--p', Math.min(1, hold) * 100);
  const msg = good ? '¡Así! Mantén…' : (r.hint || 'Ajusta la seña');
- $('#hintS').textContent = msg; tip.style.display = 'block'; tip.textContent = msg;
+ $('#hintS').textContent = msg; tipMsg(msg, good); hud(SG[iS].name, hold, '', true);
  if (hold >= 1) { hold = 0; successS(false); }
 }
 function loop(now) {
@@ -807,7 +860,9 @@ function loop(now) {
  const dt = Math.min(100, now - lastFrame); lastFrame = now;
  if (!lm || video.readyState < 2 || video.currentTime === lastT) return;
  lastT = video.currentTime;
- const res = lm.detectForVideo(video, now);
+ if (lumN++ % 15 === 0) measureLight();
+ const src = frameSource();
+ const res = lm.detectForVideo(src, now);
  cv.width = video.videoWidth; cv.height = video.videoHeight; ctx.clearRect(0, 0, cv.width, cv.height);
  const all = (res.landmarks || []).slice(0, 2);
  // La mano principal para letras: la más grande (más cercana)
@@ -815,11 +870,13 @@ function loop(now) {
  all.sort((a, b) => hsz(b) - hsz(a));
  const raw = all[0];
  const k = currentTarget(), ui = UI[tab];
- if (tab === 'senas') { senasFrame(all, now, dt); return; }
+ $('#cam').classList.toggle('on', tab !== 'instructor');
+ if (tab === 'senas') { senasFrame(all, now, dt, src); return; }
  if (!raw) {
   smooth = null; hold = Math.max(0, hold - dt / holdMs * 2);
-  $('#detL').textContent = '–'; const tip = $('#tip'); tip.style.display = camOn && tab !== 'instructor' ? 'block' : 'none'; tip.textContent = 'Muestra tu mano completa frente a la cámara';
-  if (ui) { $(ui[0]).style.setProperty('--p', hold * 100); $(ui[1]).style.width = '0%'; }
+  $('#detL').textContent = '–'; tipMsg(tab !== 'instructor' ? (gain > 1.5 ? 'Poca luz: busca más luz' : 'Muestra tu mano a la cámara') : '');
+  if (ui) { $(ui[0]).style.setProperty('--p', hold * 100); $(ui[1]).style.width = '0%'; const ch = tab === 'aprender' ? '#fA' : tab === 'deletrear' ? '#fW' : null; if (ch) $(ch).innerHTML = ''; }
+  hud(k && evaluable(k) ? k : '', hold, '');
   return;
  }
  // Suavizado: reduce el temblor entre cuadros
@@ -836,8 +893,7 @@ function loop(now) {
  if (recording) { recording.vecs.push(vec); if (performance.now() > recording.until) finishRec(); }
  let best = null, bs = 0; for (const [key, r] of Object.entries(out)) if (r.score > bs) { bs = r.score; best = key; }
  $('#detL').textContent = bs >= thr ? best : '–';
- const tip = $('#tip');
- if (!k || !ui || !evaluable(k)) { tip.style.display = 'none'; return; }
+ if (!k || !ui || !evaluable(k)) { tipMsg(''); hud(k || '', 0, ''); return; }
  const r = out[k] || { score: 0, hint: '' };
  // Encuadre: mano muy lejos o cortada en el borde
  const hs = Math.hypot((smooth[9].x - smooth[0].x) * aspect, smooth[9].y - smooth[0].y);
@@ -850,10 +906,13 @@ function loop(now) {
  $(ui[0]).style.setProperty('--p', Math.min(1, hold) * 100);
  $(ui[1]).style.width = Math.round(scoreE * 100) + '%';
  const chips = tab === 'aprender' ? '#fA' : tab === 'deletrear' ? '#fW' : null;
- if (chips) $(chips).innerHTML = fingerChips(k, F0, r);
+ // Si la mano está cortada o lejos, los dedos no son confiables: no se muestran
+ const chipHTML = cut || hs < .13 ? '' : fingerChips(k, F0, r);
+ if (chips) $(chips).innerHTML = chipHTML;
+ hud(k, hold, tab === 'desafio' ? '' : chipHTML);
  const msg = cut ? 'Mete toda la mano en la imagen' : hs < .13 ? 'Acerca un poco la mano' : good ? '¡Así! Mantén…' : (r.hint || (bs >= thr && best !== k ? `Eso parece una ${best}` : 'Ajusta la forma'));
  $(ui[2]).textContent = tab === 'desafio' && !good ? '' : msg;
- tip.style.display = 'block'; tip.textContent = msg;
+ tipMsg(msg, good);
  if (hold >= 1) { hold = 0; scoreE = 0; goodNow = false; success(k); }
 }
 
