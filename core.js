@@ -30,8 +30,13 @@ const Core = (() => {
       const bend = (180 - ang(P[m], P[p], P[q])) + (180 - ang(P[p], P[q], P[t]));
       const mcp = 180 - ang(P[0], P[m], P[p]);
       F.bend[i] = bend; F.mcp[i] = mcp;
-      F.ext[i] = lo(bend, 40, 80) * lo(mcp, 35, 60);
-      F.cur[i] = hi(bend + mcp, 165, 215);
+      // Cuerda/arco: punta–nudillo dividido por el largo del dedo. 1 = recto, ~0,45 = cerrado.
+      // Funciona aunque el puño mire de frente a la cámara, donde los ángulos engañan.
+      const arc = len(sub(P[p], P[m])) + len(sub(P[q], P[p])) + len(sub(P[t], P[q])) || 1e-6;
+      const ch = len(sub(P[t], P[m])) / arc;
+      F.chord = F.chord || []; F.chord[i] = ch;
+      F.ext[i] = lo(bend, 40, 80) * lo(mcp, 35, 60) * hi(ch, 0.8, 0.92);
+      F.cur[i] = Math.max(hi(bend + mcp, 140, 195), lo(ch, 0.62, 0.82));
       F.hook[i] = hi(bend, 70, 100) * lo(mcp, 40, 65);
       F.curve[i] = hi(bend + mcp, 55, 85) * lo(bend + mcp, 200, 235);
     });
@@ -108,7 +113,7 @@ const Core = (() => {
     const conds = RULES[k](F);
     let min = 1, hint = '';
     for (const [sc, h] of conds) if (sc < min) { min = sc; hint = h; }
-    return { score: min, hint: min < 0.6 ? hint : '' };
+    return { score: min, hint, conds };
   }
 
   /* Vector para el modo instructor (comparación por vecino más cercano) */
